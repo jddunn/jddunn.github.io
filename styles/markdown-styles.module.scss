@@ -554,7 +554,8 @@
     }
     
     p, ul, ol {
-      font-size: 1rem;
+      font-size: 1.0625rem;
+      line-height: 1.7;
     }
     
     blockquote {
@@ -567,3 +568,31 @@
     }
   }
 }
+
+// Phones: full-bleed pictures with less air, tables scroll inside their own box,
+// long links and code wrap instead of widening the page.
+@media (max-width: 768px) {
+  .markdown {
+    img {
+      margin: 1.5rem auto;
+    }
+
+    table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    a,
+    p code,
+    li code {
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.markdown img {
+  cursor: zoom-in;
+}
+

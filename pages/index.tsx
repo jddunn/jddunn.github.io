@@ -998,6 +998,63 @@ function updateStatuses() {
         color: var(--accent-secondary);
         margin-right: 0.5rem;
       }
+
+      /* Phone layout: a readable story box, a 16px input (no iOS zoom on focus),
+         prompts that wrap, and nothing wider than the screen. Doubled ids so these
+         beat the scoped and earlier rules above. */
+      @media (max-width: 768px) {
+        .firstCol, .grid > * {
+          min-width: 0 !important;
+          max-width: 100% !important;
+        }
+        #game#game {
+          margin: 0.5rem 0 !important;
+          padding: 0 !important;
+          max-width: 100% !important;
+          max-height: none !important;
+          min-height: 0 !important;
+        }
+        #display#display {
+          height: auto !important;
+          min-height: 260px !important;
+          max-height: 58vh !important;
+          padding: 1rem 1.1rem !important;
+          font-size: 1.05rem !important;
+          line-height: 1.6 !important;
+          text-align: left !important;
+        }
+        #display#display p {
+          text-align: left !important;
+        }
+        input#input#input {
+          font-size: 16px !important;
+          height: 48px !important;
+          min-width: 0 !important;
+          width: 100% !important;
+        }
+        #sendButton#sendButton {
+          width: 48px !important;
+          height: 48px !important;
+          min-width: 48px !important;
+          flex: 0 0 48px !important;
+        }
+        #prompts-container#prompts-container {
+          height: auto !important;
+          max-height: none !important;
+        }
+        .prompt.prompt {
+          height: auto !important;
+          min-height: 44px !important;
+          white-space: normal !important;
+          font-size: 0.95rem !important;
+          line-height: 1.35 !important;
+        }
+      }
+      @media (max-width: 380px) {
+        .prompt.prompt {
+          width: 100% !important;
+        }
+      }
     `}</style>
     <div className={styles.container}>
       <div className={styles.body}>
@@ -1199,7 +1256,8 @@ function updateStatuses() {
                                 flex: 1,
                                 height: 'clamp(40px, 8vh, 50px)',
                                 padding: '0 clamp(0.75rem, 3vw, 1.5rem)',
-                                fontSize: 'clamp(0.9rem, 2.5vw, 1.1rem)',
+                                fontSize: 'clamp(1rem, 2.5vw, 1.1rem)',
+                                minWidth: 0,
                                 background: 'rgba(var(--bg-primary-rgb), 0.8)',
                                 border: '2px solid rgba(var(--accent-primary-rgb), 0.3)',
                                 borderRadius: '8px',

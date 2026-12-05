@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import styles from '../styles/ImageModal.module.scss'
 
@@ -9,162 +9,159 @@ interface ImageModalProps {
   onClose: () => void
 }
 
+const MIN_ZOOM = 1
+const MAX_ZOOM = 5
+
+// Full-screen lightbox: the picture is fitted to the viewport and centred.
+// Closes on Escape, the close key, or a click/tap outside the picture.
+// Zoom with the keys, ctrl+wheel or a double click; drag to pan when zoomed.
 const ImageModal = ({ src, alt, isOpen, onClose }: ImageModalProps) => {
   const [zoom, setZoom] = useState(1)
   const [position, setPosition] = useState({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState(false)
   const dragStart = useRef({ x: 0, y: 0 })
-  const imageRef = useRef<HTMLImageElement>(null)
-  
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
-      }
-    }
+  const moved = useRef(false)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const openerRef = useRef<Element | null>(null)
 
-    const handleWheel = (e: WheelEvent) => {
-      if (isOpen && e.ctrlKey) {
-        e.preventDefault()
-        const delta = e.deltaY > 0 ? 0.9 : 1.1
-        setZoom(prev => Math.min(Math.max(0.5, prev * delta), 5))
-      }
-    }
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape)
-      document.addEventListener('wheel', handleWheel, { passive: false })
-      document.body.style.overflow = 'hidden'
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape)
-      document.removeEventListener('wheel', handleWheel)
-      document.body.style.overflow = 'unset'
-    }
-  }, [isOpen, onClose])
-  
-  const handleZoomIn = () => setZoom(prev => Math.min(5, prev + 0.25))
-  const handleZoomOut = () => setZoom(prev => Math.max(0.5, prev - 0.25))
-  const handleZoomReset = () => {
+  const reset = useCallback(() => {
     setZoom(1)
     setPosition({ x: 0, y: 0 })
-  }
-  const handleZoomFit = () => {
-    if (imageRef.current) {
-      const img = imageRef.current
-      const container = img.parentElement
-      if (container) {
-        const scaleX = container.clientWidth / img.naturalWidth
-        const scaleY = container.clientHeight / img.naturalHeight
-        setZoom(Math.min(scaleX, scaleY) * 0.9)
-        setPosition({ x: 0, y: 0 })
-      }
+  }, [])
+
+  useEffect(() => {
+    if (!isOpen) return
+    openerRef.current = document.activeElement
+    reset()
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === '+' || e.key === '=') setZoom(z => Math.min(MAX_ZOOM, z + 0.5))
+      if (e.key === '-') setZoom(z => Math.max(MIN_ZOOM, z - 0.5))
     }
-  }
-  
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (zoom > 1) {
-      setIsDragging(true)
-      dragStart.current = { x: e.clientX - position.x, y: e.clientY - position.y }
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      setZoom(z => Math.min(Math.max(MIN_ZOOM, z * (e.deltaY > 0 ? 0.9 : 1.1)), MAX_ZOOM))
     }
-  }
-  
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging && zoom > 1) {
-      setPosition({
-        x: e.clientX - dragStart.current.x,
-        y: e.clientY - dragStart.current.y
-      })
+
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('wheel', onWheel, { passive: false })
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('wheel', onWheel)
+      document.body.style.overflow = prevOverflow
+      const opener = openerRef.current as HTMLElement | null
+      opener?.focus?.()
     }
+  }, [isOpen, onClose, reset])
+
+  useEffect(() => {
+    if (zoom === 1) setPosition({ x: 0, y: 0 })
+  }, [zoom])
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    moved.current = false
+    if (zoom <= 1) return
+    setIsDragging(true)
+    dragStart.current = { x: e.clientX - position.x, y: e.clientY - position.y }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
-  
-  const handleMouseUp = () => setIsDragging(false)
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!isDragging) return
+    moved.current = true
+    setPosition({ x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y })
+  }
+
+  const onPointerUp = () => setIsDragging(false)
+
+  // A click on the empty area around the picture closes; a click on the picture does not.
+  // The img box fills the stage (object-fit: contain), so a click on the letterbox
+  // around the picture lands on the img: close unless it hit the drawn picture.
+  const onStageClick = (e: React.MouseEvent) => {
+    if (moved.current) return
+    if (e.target === e.currentTarget) return onClose()
+    const img = e.target as HTMLImageElement
+    if (img.tagName !== 'IMG' || !img.naturalWidth) return
+    const box = img.getBoundingClientRect()
+    const fit = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight)
+    const w = img.naturalWidth * fit
+    const h = img.naturalHeight * fit
+    const left = box.left + (box.width - w) / 2
+    const top = box.top + (box.height - h) / 2
+    const inside = e.clientX >= left && e.clientX <= left + w && e.clientY >= top && e.clientY <= top + h
+    if (!inside) onClose()
+  }
+
+  const toggleZoom = () => setZoom(z => (z > 1 ? 1 : 2))
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            className={styles.backdrop}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            transition={{ duration: 0.3 }}
-          />
-          
-          {/* Modal */}
-          <motion.div
-            className={styles.modal}
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          >
-            <div className={styles.modalContent}>
-              {/* Close button */}
-              <button className={styles.closeButton} onClick={onClose} aria-label="Close modal">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
+        <motion.div
+          className={styles.overlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label={alt || 'Image'}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
+          <div className={styles.toolbar}>
+            <div className={styles.zoomControls}>
+              <button onClick={() => setZoom(z => Math.max(MIN_ZOOM, z - 0.5))} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M5 9h10v2H5z" /></svg>
               </button>
-              
-              {/* Zoom Controls */}
-              <div className={styles.zoomControls}>
-                <button onClick={handleZoomOut} disabled={zoom <= 0.5} aria-label="Zoom out">
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M5 9h10v2H5z"/>
-                  </svg>
-                </button>
-                <button onClick={handleZoomReset} aria-label="Reset zoom">
-                  <span>{Math.round(zoom * 100)}%</span>
-                </button>
-                <button onClick={handleZoomIn} disabled={zoom >= 5} aria-label="Zoom in">
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M9 5v4H5v2h4v4h2v-4h4V9h-4V5H9z"/>
-                  </svg>
-                </button>
-                <button onClick={handleZoomFit} aria-label="Fit to screen">
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M2 3v4h1V4h3V3H2zm12 0v1h3v3h1V3h-4zM3 13H2v4h4v-1H3v-3zm13 0v3h-3v1h4v-4h-1z"/>
-                  </svg>
-                </button>
-              </div>
-              
-              {/* Image */}
-              <div 
-                className={styles.imageWrapper}
-                onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseUp}
-                style={{ cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
-              >
-                <img 
-                  ref={imageRef}
-                  src={src} 
-                  alt={alt} 
-                  className={styles.image}
-                  style={{
-                    transform: `scale(${zoom}) translate(${position.x / zoom}px, ${position.y / zoom}px)`,
-                    transition: isDragging ? 'none' : 'transform 0.2s ease'
-                  }}
-                  draggable={false}
-                />
-              </div>
-              
-              {/* Caption */}
-              {alt && (
-                <div className={styles.caption}>
-                  {alt}
-                </div>
-              )}
+              <button onClick={reset} aria-label="Fit to screen" className={styles.zoomLabel}>
+                {Math.round(zoom * 100)}%
+              </button>
+              <button onClick={() => setZoom(z => Math.min(MAX_ZOOM, z + 0.5))} disabled={zoom >= MAX_ZOOM} aria-label="Zoom in">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M9 5v4H5v2h4v4h2v-4h4V9h-4V5H9z" /></svg>
+              </button>
+              <a href={src} target="_blank" rel="noopener" aria-label="Open the original image in a new tab" className={styles.originalLink}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 3h7v7M10 14L21 3M21 14v7H3V3h7" /></svg>
+              </a>
             </div>
-          </motion.div>
-        </>
+            <button ref={closeRef} className={styles.closeButton} onClick={onClose} aria-label="Close image">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div
+            className={styles.stage}
+            onClick={onStageClick}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            style={{ cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-out' }}
+          >
+            <img
+              src={src}
+              alt={alt}
+              className={styles.image}
+              onDoubleClick={toggleZoom}
+              draggable={false}
+              style={{
+                transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
+                transition: isDragging ? 'none' : 'transform 0.2s ease',
+                cursor: zoom > 1 ? undefined : 'zoom-in',
+                touchAction: zoom > 1 ? 'none' : 'pinch-zoom',
+              }}
+            />
+          </div>
+
+          {alt && <p className={styles.caption}>{alt}</p>}
+        </motion.div>
       )}
     </AnimatePresence>
   )
@@ -173,27 +170,27 @@ const ImageModal = ({ src, alt, isOpen, onClose }: ImageModalProps) => {
 // Hook to use with markdown images
 export const useImageModal = () => {
   const [modalImage, setModalImage] = useState<{ src: string; alt: string } | null>(null)
-  
-  const openModal = (src: string, alt: string) => {
+
+  const openModal = useCallback((src: string, alt: string) => {
     setModalImage({ src, alt })
-  }
-  
-  const closeModal = () => {
+  }, [])
+
+  const closeModal = useCallback(() => {
     setModalImage(null)
-  }
-  
+  }, [])
+
   return {
     modalImage,
     openModal,
     closeModal,
-    ImageModalComponent: modalImage ? (
+    ImageModalComponent: (
       <ImageModal
-        src={modalImage.src}
-        alt={modalImage.alt}
+        src={modalImage?.src || ''}
+        alt={modalImage?.alt || ''}
         isOpen={!!modalImage}
         onClose={closeModal}
       />
-    ) : null
+    ),
   }
 }
 

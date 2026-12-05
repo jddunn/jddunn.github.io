@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run optimize:all && next build",
-    "build:prod": "npm run optimize:all:prod && next build",
+    "build": "npm run favicons && next build",
+    "build:prod": "npm run favicons && next build",
     "export": "next build && next export",
     "postbuild": "next-sitemap",
     "start": "next start",
