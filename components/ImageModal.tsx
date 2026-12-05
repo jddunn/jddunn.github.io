@@ -80,14 +80,16 @@ const ImageModal = ({ src, alt, isOpen, onClose }: ImageModalProps) => {
 
   const onPointerUp = () => setIsDragging(false)
 
-  // A click on the empty area around the picture closes; a click on the picture does not.
+  // A click anywhere but the picture or a control closes the viewer.
   // The img box fills the stage (object-fit: contain), so a click on the letterbox
   // around the picture lands on the img: close unless it hit the drawn picture.
   const onStageClick = (e: React.MouseEvent) => {
     if (moved.current) return
-    if (e.target === e.currentTarget) return onClose()
-    const img = e.target as HTMLImageElement
-    if (img.tagName !== 'IMG' || !img.naturalWidth) return
+    const target = e.target as HTMLElement
+    if (target.closest('button, a')) return
+    if (target.tagName !== 'IMG') return onClose()
+    const img = target as HTMLImageElement
+    if (!img.naturalWidth) return
     const box = img.getBoundingClientRect()
     const fit = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight)
     const w = img.naturalWidth * fit
@@ -112,6 +114,7 @@ const ImageModal = ({ src, alt, isOpen, onClose }: ImageModalProps) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
+          onClick={onStageClick}
         >
           <div className={styles.toolbar}>
             <div className={styles.zoomControls}>
@@ -138,7 +141,6 @@ const ImageModal = ({ src, alt, isOpen, onClose }: ImageModalProps) => {
 
           <div
             className={styles.stage}
-            onClick={onStageClick}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
