@@ -4,8 +4,6 @@ excerpt: 'Fully playable prototype of a game fully accessible for the blind, wit
 date: '2014'
 createdDate: '2014'
 tags: 'unity3d,VR/AR'
-ogImage:
-  url: '/assets/blog/dynamic-routing/cover.jpg'
 ---
 
 This is a fully playable prototype of a game fully accessible for the blind, with the core concept stimulating blindness. Uses a virtual sonar system built with raycasting and spatial sound.

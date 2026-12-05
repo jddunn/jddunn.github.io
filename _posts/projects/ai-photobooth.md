@@ -5,8 +5,6 @@ excerpt: 'A project created for Edelman as part of their AI initiative, where us
 date: '2019'
 createdDate: '2019'
 tags: 'python,ai,computer vision,photography'
-ogImage:
-  url: '/assets/blog/dynamic-routing/cover.jpg'
 ---
 
 <span style="text-align: center; color: grey; margin-left: auto; margin-right: auto; display: block; width: 80%; margin-top: -65px; font-size: .9em">My dear friend, if I can I'll find you again.</span>

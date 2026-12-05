@@ -15,6 +15,7 @@ import BackToSection from '../../components/BackToSection'
 // import markdownToHtml from '../../lib/markdownToHtml'
 
 import { NextSeo } from 'next-seo'
+import { SITE_URL, absoluteUrl } from '../../lib/seo'
 
 type Props = {
   post: PostType
@@ -30,13 +31,19 @@ export default function Post({ post,
     return <ErrorPage statusCode={404} />
   }
 
-  const title = `${post.title}` || `Johnny's Place - Blog`
-  const descr = `${post.excerpt}` || `Place for Johnny Dunn. Blog here.`
+  const title = post.title || `Johnny's Place - Blog`
+  const descr = post.excerpt || `Place for Johnny Dunn. Blog here.`
+  const url = `${SITE_URL}/blog/${post.slug}/`
+  const shareImage = post.ogImage?.url || post.coverImage
+  const images = shareImage ? [{ url: absoluteUrl(shareImage), alt: title }] : undefined
   return (
     <>
     <NextSeo
       title={title}
       description={descr}
+      canonical={url}
+      openGraph={{ type: 'article', url, title, description: descr, images }}
+      twitter={{ cardType: shareImage ? 'summary_large_image' : 'summary' }}
     />
     <Layout preview={preview}>
       <Container>
@@ -100,6 +107,7 @@ export async function getStaticProps({ params }: Params) {
     'author',
     'tags',
     'content',
+    'excerpt',
     'ogImage',
     'coverImage',
   ], BLOG_DIR)

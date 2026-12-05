@@ -14,6 +14,7 @@ import ScrollToTop from '../../components/ScrollToTop'
 import BackToSection from '../../components/BackToSection'
 
 import { NextSeo } from 'next-seo'
+import { SITE_URL, absoluteUrl } from '../../lib/seo'
 
 // import markdownToHtml from '../../lib/markdownToHtml'
 
@@ -33,13 +34,19 @@ export default function Post({ post,
 
   const dir = 'projects';
 
-  const title = `${post.title}` || `Johnny's Place - Projects`
-  const descr = `${post.excerpt}` || `Place for Johnny Dunn. Projects and works here.`
+  const title = post.title || `Johnny's Place - Projects`
+  const descr = post.excerpt || `Place for Johnny Dunn. Projects and works here.`
+  const url = `${SITE_URL}/${dir}/${post.slug}/`
+  const shareImage = post.ogImage?.url || post.coverImage
+  const images = shareImage ? [{ url: absoluteUrl(shareImage), alt: title }] : undefined
   return (
     <>
     <NextSeo
       title={title}
       description={descr}
+      canonical={url}
+      openGraph={{ type: 'article', url, title, description: descr, images }}
+      twitter={{ cardType: shareImage ? 'summary_large_image' : 'summary' }}
     />
     <Layout preview={preview}>
       <Container>
@@ -105,6 +112,7 @@ export async function getStaticProps({ params }: Params) {
     'author',
     'tags',
     'content',
+    'excerpt',
     'ogImage',
     'coverImage',
   ], PROJECTS_DIR)

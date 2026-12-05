@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
+import { DefaultSeo } from "next-seo";
+import SEO from "../next-seo.config";
 import Layout from "../components/Layout";
 import "../styles/globals.scss";
 
@@ -41,6 +43,9 @@ function MyApp({ Component, pageProps }) {
 
   return (
     <>
+      {/* Site-wide SEO defaults. next/head tags render only inside the app tree, so
+          the DefaultSeo in _document emits nothing; page NextSeo tags override these. */}
+      <DefaultSeo {...SEO} />
       {loading && (
         <div className="loading-overlay">
           <div className="victorian-spinner">
