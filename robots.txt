@@ -3,7 +3,7 @@ User-agent: *
 Allow: /
 
 # Host
-Host: https://jddunn.github.io
+Host: https://johnny.mov
 
 # Sitemaps
-Sitemap: https://jddunn.github.io/sitemap.xml
+Sitemap: https://johnny.mov/sitemap.xml
