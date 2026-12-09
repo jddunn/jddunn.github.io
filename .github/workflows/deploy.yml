@@ -7,19 +7,18 @@ on:
     branches: [ master ] # Builds pull requests without deploying
   workflow_dispatch: # Allows manual triggering
 
+# Read-only by default; only the deploy job can write
+permissions:
+  contents: read
+
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
 
-    # --- Set environment variables for the entire job ---
     env:
-      # Reads secrets and makes them available as env variables
-      GH_API_TOKEN: ${{ secrets.GH_API_TOKEN }}
+      # Pull request builds get the read-only workflow token, never the GH_API_TOKEN secret
+      GH_API_TOKEN: ${{ github.event_name == 'pull_request' && github.token || secrets.GH_API_TOKEN }}
       GOOGLE_ANALYTICS_ID: ${{ secrets.GOOGLE_ANALYTICS_ID }}
-
-    # --- Permissions needed for the deployment step ---
-    permissions:
-      contents: write # Allows actions-gh-pages to push to the gh-pages branch
 
     steps:
       # --- Step 1: Check out the repository code ---
@@ -27,6 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true # Ensures Git LFS files are downloaded
+          persist-credentials: false # The build never needs to push
 
       # --- Step 2: Set up Node.js environment ---
       - name: Setup Node.js
@@ -39,16 +39,40 @@ jobs:
         run: npm ci # 'ci' is generally recommended for CI environments
 
       # --- Step 4: Build the Next.js application ---
-      # Environment variables set at the job level are available here
       - name: Build
         run: |
           NODE_ENV=production npm run build
           touch out/.nojekyll # Create .nojekyll file for GitHub Pages
 
-      # --- Step 5: Deploy the built site to gh-pages branch ---
-      # Pull requests only build; they never publish gh-pages
-      - name: Deploy
+      # --- Step 5: Hand the built site to the deploy job ---
+      - name: Upload site
         if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: out
+          include-hidden-files: true
+          retention-days: 1
+
+  # Pull requests only build; they never publish gh-pages
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    # --- Permissions needed for the deployment step ---
+    permissions:
+      contents: write # Allows actions-gh-pages to push to the gh-pages branch
+
+    steps:
+      - name: Download site
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: out
+
+      # --- Deploy the built site to gh-pages branch ---
+      - name: Deploy
         uses: peaceiris/actions-gh-pages@v3
         with:
           # Uses the automatically generated token for repo write access
