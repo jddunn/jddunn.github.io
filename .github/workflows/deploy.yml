@@ -3,6 +3,8 @@ name: Build and Deploy
 on:
   push:
     branches: [ master, main ] # Triggers on push to master or main
+  pull_request:
+    branches: [ master ] # Builds pull requests without deploying
   workflow_dispatch: # Allows manual triggering
 
 jobs:
@@ -22,15 +24,15 @@ jobs:
     steps:
       # --- Step 1: Check out the repository code ---
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           lfs: true # Ensures Git LFS files are downloaded
 
       # --- Step 2: Set up Node.js environment ---
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '18' # Use the Node.js version your project requires
+          node-version: '22' # Next.js 16 needs Node.js 20.9 or newer
 
       # --- Step 3: Install project dependencies ---
       - name: Install Dependencies
@@ -44,7 +46,9 @@ jobs:
           touch out/.nojekyll # Create .nojekyll file for GitHub Pages
 
       # --- Step 5: Deploy the built site to gh-pages branch ---
+      # Pull requests only build; they never publish gh-pages
       - name: Deploy
+        if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v3
         with:
           # Uses the automatically generated token for repo write access
