@@ -8,10 +8,6 @@ const nextConfig = {
   basePath: '',
   trailingSlash: true,
   images: { unoptimized: true },
-  // Disable ESLint during build
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   typescript: {
     // This will allow the build to succeed even with TS errors
     ignoreBuildErrors: true,
