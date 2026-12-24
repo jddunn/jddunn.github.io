@@ -86,7 +86,7 @@ const About = () => {
         </p>
         <p>
           I've built enterprise AI assistants at Amelia.ai, ML delivery infrastructure at eBay,
-          blockchain systems at Tilting Point (including rescuing $1M+ in MATIC), and, as acting tech lead, an edge AI vision product on a Rockchip RK3588 that is live with 50+ users in UK retail.
+          blockchain systems at Tilting Point (including rescuing $1M+ in MATIC), and, as tech lead, an embedded edge AI vision product with on-device NPU inference and a quantized LLM voice interface.
           Before that, I worked at digital ad agencies building AR/VR and mixed reality experiences.
         </p>
 
@@ -147,7 +147,7 @@ const About = () => {
             <h4 className={style.role}>Applied AI Engineer</h4>
             <p className={style.company}>Independent Consulting (Contract), Los Angeles</p>
             <ul className={style.achievements}>
-              <li>Acting tech lead on an edge AI vision product: Go daemon on a Rockchip RK3588, multi-cam streams, WebRTC, NPU inference (PyTorch to ONNX to INT8), quantized LLM voice interface, React / TypeScript dashboard; live with 50+ users in UK retail.</li>
+              <li>Tech lead on an embedded edge AI vision product: on-device NPU inference (PyTorch to ONNX to INT8), quantized LLM voice interface, Golang daemon, multi-cam WebRTC, React / TypeScript dashboard.</li>
               <li>Built unified ML pipelines automating feature engineering and model training from SQL with A/B testing frameworks</li>
               <li>Fine-tuned LLMs for text detection, built RAG pipelines with hybrid vector + graph search for conversational memory</li>
             </ul>
